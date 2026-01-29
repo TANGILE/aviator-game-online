@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Aviator Game – Enhanced Dashboard</title>
+<style>
+/* [KEEP ALL YOUR ORIGINAL CSS - DON'T CHANGE] */
+/* Paste your ENTIRE original CSS here */
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; background: linear-gradient(135deg, #0f1a25 0%, #1a2c42 100%); color: #eee; min-height: 100vh; }
+/* ... ALL YOUR CSS CODE ... */
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">AVIATOR</div>
+  <button class="deposit" onclick="openModal('deposit')">DEPOSIT</button>
+  
+  <nav>
+    <span class="active">PLAY</span>
+    <span onclick="openModal('cashier')">CASHIER</span>
+    <span onclick="openModal('affiliate')">AFFILIATE</span>
+    <span onclick="openModal('faq')">FAQ</span>
+  </nav>
+  
+  <div class="balance-container">
+    <div class="profile">
+      <div class="profile-icon">JD</div>
+      <div class="player-name">JohnDoe</div>
+    </div>
+    <div id="balance">KES 10,000.00</div>
+  </div>
+</div>
+
+<!-- MAIN CONTAINER -->
+<div class="main-container">
+  
+  <!-- LEFT: GAME AREA -->
+  <div class="game-panel">
+    <div class="max-bet">
+      Max Bet: <span id="maxBetAmount">3,000</span> KES
+    </div>
+    
+    <div class="game-graph-container">
+      <div id="gameGraph" class="game-graph wait"></div>
+      <div class="graph-line" id="graphLine"></div>
+      <div id="countdownOverlay" class="countdown-overlay" style="display: none;"></div>
+    </div>
+    
+    <!-- Recent Multipliers -->
+    <div class="multiplier-history">
+      <h4>RECENT MULTIPLIERS</h4>
+      <div class="multiplier-grid" id="recentMultipliers">
+        <!-- Will be populated by JavaScript -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- MIDDLE: BET CONTROLS -->
+  <div class="bet-controls">
+    <div class="bet-header">
+      <h3>PLACE YOUR BET</h3>
+    </div>
+    
+    <div class="bet-group">
+      <label>Amount (KES)</label>
+      <div class="bet-input">
+        <input type="number" id="betAmount" value="10" min="10" max="3000">
+        <div class="currency">KES</div>
+      </div>
+      <div class="quick-buttons">
+        <button class="quick-btn" onclick="setBetAmount(10)">10</button>
+        <button class="quick-btn" onclick="setBetAmount(50)">50</button>
+        <button class="quick-btn" onclick="setBetAmount(100)">100</button>
+        <button class="quick-btn" onclick="setBetAmount(500)">500</button>
+      </div>
+    </div>
+    
+    <div class="bet-group">
+      <label>Auto Cashout (X)</label>
+      <div class="bet-input">
+        <input type="number" id="autoCashout" value="2" min="1.01" step="0.01">
+        <div class="currency">X</div>
+      </div>
+      <div class="quick-buttons">
+        <button class="quick-btn" onclick="setAutoCashout(1.5)">1.5x</button>
+        <button class="quick-btn" onclick="setAutoCashout(2)">2x</button>
+        <button class="quick-btn" onclick="setAutoCashout(3)">3x</button>
+        <button class="quick-btn" onclick="setAutoCashout(5)">5x</button>
+      </div>
+    </div>
+    
+    <!-- Auto Cashout Toggle -->
+    <div class="auto-cashout-toggle">
+      <div class="toggle-label">Auto Cashout</div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="autoCashoutToggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    
+    <div class="multiplier-display">
+      <div class="multiplier-value" id="betMultiplier">1.01x</div>
+      <div class="multiplier-label">YOUR AUTO CASHOUT</div>
+    </div>
+    
+    <!-- Single button that shows cashout amount -->
+    <button id="betActionButton" class="bet-action">PLACE BET</button>
+    
+    <div class="current-bet" id="currentBetInfo">
+      <div class="current-bet-item">
+        <span class="label">Current Bet:</span>
+        <span class="value" id="currentBetAmount">0 KES</span>
+      </div>
+      <div class="current-bet-item">
+        <span class="label">Current Multiplier:</span>
+        <span class="value" id="currentBetMultiplier">1.00x</span>
+      </div>
+      <div class="current-bet-item">
+        <span class="label">Auto Cashout At:</span>
+        <span class="value" id="currentAutoCashout">0x</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- RIGHT: LIVE BETS & CHAT -->
+  <div class="middle-panel">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('bets')">LIVE BETS</div>
+      <div class="tab" onclick="switchTab('chat')">CHAT</div>
+    </div>
+    
+    <div class="tab-content">
+      <!-- Live Bets Tab -->
+      <div class="live-bets-table" id="betsTab">
+        <table>
+          <thead>
+            <tr>
+              <th>USER</th>
+              <th>AMOUNT</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="liveBetsTable">
+            <!-- Will be populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Chat Tab -->
+      <div class="chat-container" id="chatTab" style="display: none;">
+        <div class="chat-messages" id="chatMessages">
+          <!-- Chat messages will appear here -->
+        </div>
+        <div class="chat-input">
+          <input type="text" id="chatInput" placeholder="Type your message...">
+          <button onclick="sendChatMessage()">SEND</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="stats-container">
+      <div class="stats-header">
+        <h3>GAME STATS</h3>
+        <button class="stats-refresh" onclick="refreshStats()">REFRESH</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card online">
+          <div class="label">ONLINE</div>
+          <div class="value" id="onlineCount">329</div>
+        </div>
+        <div class="stat-card playing">
+          <div class="label">PLAYING</div>
+          <div class="value" id="playingCount">142</div>
+        </div>
+      </div>
+      <div class="total-stats">
+        <div class="total-stat">
+          <span class="label">Total Bets Today:</span>
+          <span class="value">5,428</span>
+        </div>
+        <div class="total-stat">
+          <span class="label">Total Won:</span>
+          <span class="value positive">KES 1,245,890</span>
+        </div>
+        <div class="total-stat">
+          <span class="label">Biggest Win:</span>
+          <span class="value positive">KES 89,450</span>
+        </div>
+        <div class="total-stat">
+          <span class="label">Active Games:</span>
+          <span class="value">3:55</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- RIGHT: HISTORY & DETAILS -->
+  <div class="right-panel">
+    <div class="stats-container">
+      <h3>PLAYER HISTORY</h3>
+      <div class="history-table">
+        <table>
+          <thead>
+            <tr>
+              <th>USER</th>
+              <th>@</th>
+              <th>AMOUNT</th>
+              <th>PROFIT</th>
+            </tr>
+          </thead>
+          <tbody id="playerHistory">
+            <!-- Will be populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-links">
+    <a href="#" onclick="openModal('terms')">Terms & Conditions</a>
+    <a href="#" onclick="openModal('privacy')">Privacy Policy</a>
+    <a href="#" onclick="openModal('responsible')">Responsible Gaming</a>
+    <a href="tel:0743999333" class="support-link">Support: 0743999333</a>
+  </div>
+  <div>⚠️ 18+ Gamble Responsibly | © 2024 Aviator Game</div>
+</div>
+
+<script>
+// ======================
+// UPDATED FOR ONLINE DEPLOYMENT
+// ======================
+
+// CONFIGURATION
+const API_BASE_URL = 'https://aviator-backend.onrender.com'; // CHANGE THIS TO YOUR RENDER URL
+let playerSessionId = localStorage.getItem('playerSessionId') || null;
+
+// Game State
+let gameState = "WAIT";
+let currentMultiplier = 1.00;
+let gameInterval;
+let balance = 10000;
+let currentBet = null;
+let autoCashoutEnabled = true;
+
+// DOM Elements
+const gameGraph = document.getElementById('gameGraph');
+const graphLine = document.getElementById('graphLine');
+const countdownOverlay = document.getElementById('countdownOverlay');
+const betActionButton = document.getElementById('betActionButton');
+
+// Initialize Player Session
+async function initPlayerSession() {
+    if (!playerSessionId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/start-session`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerId: 'player-' + Date.now() })
+            });
+            
+            const data = await response.json();
+            playerSessionId = data.sessionId;
+            localStorage.setItem('playerSessionId', playerSessionId);
+            balance = data.balance;
+            updateBalance();
+        } catch (error) {
+            console.log('Using demo mode - backend offline');
+        }
+    }
+}
+
+// Initialize
+async function init() {
+    await initPlayerSession();
+    updateBalance();
+    updateRecentMultipliers();
+    simulateLiveBets();
+    simulateChat();
+    
+    // Event listeners
+    document.getElementById('betAmount').addEventListener('input', updateBetDisplay);
+    document.getElementById('autoCashout').addEventListener('input', updateBetDisplay);
+    betActionButton.addEventListener('click', handleBetAction);
+    document.getElementById('autoCashoutToggle').addEventListener('change', toggleAutoCashout);
+    
+    // Start game
+    startGameLoop();
+}
+
+// Start Game Loop
+async function startGameLoop() {
+    if (gameState === "WAIT") {
+        showCountdown(3, async () => {
+            await startRound();
+        });
+    }
+}
+
+async function startRound() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/start-round`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const data = await response.json();
+        
+        gameState = "FLY";
+        gameGraph.className = "game-graph fly";
+        gameGraph.textContent = "1.00x";
+        graphLine.style.height = "0%";
+        
+        // Start polling for updates
+        gameInterval = setInterval(pollGameStatus, 100);
+        
+    } catch (error) {
+        console.log('Backend offline, using fallback');
+        startRoundFallback();
+    }
+}
+
+async function pollGameStatus() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/round-status`);
+        const data = await response.json();
+        
+        if (!data.isActive && gameState === "FLY") {
+            // Game crashed
+            clearInterval(gameInterval);
+            gameState = "CRASH";
+            
+            gameGraph.className = "game-graph crash";
+            gameGraph.textContent = data.finalMultiplier.toFixed(2) + "x";
+            graphLine.style.height = "100%";
+            
+            // Process bets
+            if (currentBet && !currentBet.cashedOut) {
+                addToHistory("You", "CRASH", currentBet.amount, -currentBet.amount);
+                currentBet = null;
+                hideCurrentBetInfo();
+            }
+            
+            // Add to recent multipliers
+            recentMultipliers.unshift(parseFloat(data.finalMultiplier));
+            if (recentMultipliers.length > 6) recentMultipliers.pop();
+            updateRecentMultipliers();
+            
+            // Wait and restart
+            setTimeout(() => {
+                gameState = "WAIT";
+                gameGraph.className = "game-graph wait";
+                gameGraph.textContent = "";
+                graphLine.style.height = "0%";
+                startGameLoop();
+            }, 2000);
+            
+        } else if (data.isActive) {
+            // Update multiplier
+            currentMultiplier = data.currentMultiplier;
+            gameGraph.textContent = currentMultiplier.toFixed(2) + "x";
+            
+            // Update graph
+            let lineHeight = Math.min((currentMultiplier / 10) * 100, 100);
+            graphLine.style.height = lineHeight + "%";
+            
+            // Update bet button
+            updateBetActionButton();
+            
+            // Update current bet
+            if (currentBet) {
+                updateCurrentBetInfo();
+                
+                // Auto cashout check
+                if (autoCashoutEnabled && currentMultiplier >= currentBet.autoCashout && !currentBet.cashedOut) {
+                    cashOut();
+                }
+            }
+        }
+        
+    } catch (error) {
+        // Fallback if backend offline
+        pollGameStatusFallback();
+    }
+}
+
+// Fallback functions for when backend is offline
+function startRoundFallback() {
+    gameState = "FLY";
+    currentMultiplier = 1.00;
+    const crashPoint = (Math.random() * 10 + 1.5).toFixed(2);
+    
+    gameGraph.className = "game-graph fly";
+    gameGraph.textContent = "1.00x";
+    
+    gameInterval = setInterval(() => {
+        currentMultiplier += currentMultiplier * 0.025;
+        gameGraph.textContent = currentMultiplier.toFixed(2) + "x";
+        
+        let lineHeight = Math.min((currentMultiplier / crashPoint) * 100, 100);
+        graphLine.style.height = lineHeight + "%";
+        
+        updateBetActionButton();
+        
+        if (currentBet) {
+            updateCurrentBetInfo();
+            if (autoCashoutEnabled && currentMultiplier >= currentBet.autoCashout && !currentBet.cashedOut) {
+                cashOut();
+            }
+        }
+        
+        if (currentMultiplier >= crashPoint) {
+            clearInterval(gameInterval);
+            gameState = "CRASH";
+            gameGraph.className = "game-graph crash";
+            gameGraph.textContent = crashPoint + "x";
+            graphLine.style.height = "100%";
+            
+            if (currentBet && !currentBet.cashedOut) {
+                addToHistory("You", "CRASH", currentBet.amount, -currentBet.amount);
+                currentBet = null;
+                hideCurrentBetInfo();
+            }
+            
+            recentMultipliers.unshift(parseFloat(crashPoint));
+            if (recentMultipliers.length > 6) recentMultipliers.pop();
+            updateRecentMultipliers();
+            
+            setTimeout(() => {
+                gameState = "WAIT";
+                gameGraph.className = "game-graph wait";
+                gameGraph.textContent = "";
+                graphLine.style.height = "0%";
+                startGameLoop();
+            }, 2000);
+        }
+    }, 100);
+}
+
+function pollGameStatusFallback() {
+    // Fallback polling - just update multiplier
+    currentMultiplier += currentMultiplier * 0.025;
+    gameGraph.textContent = currentMultiplier.toFixed(2) + "x";
+    
+    let lineHeight = Math.min((currentMultiplier / 10) * 100, 100);
+    graphLine.style.height = lineHeight + "%";
+    
+    updateBetActionButton();
+    
+    if (currentBet) {
+        updateCurrentBetInfo();
+        if (autoCashoutEnabled && currentMultiplier >= currentBet.autoCashout && !currentBet.cashedOut) {
+            cashOut();
+        }
+    }
+}
+
+// Place Bet with Real Backend
+async function placeBet() {
+    if (gameState !== "WAIT") {
+        alert("Please wait for next round!");
+        return;
+    }
+    
+    const amount = parseInt(document.getElementById('betAmount').value);
+    const autoCashout = parseFloat(document.getElementById('autoCashout').value);
+    
+    if (amount > balance) {
+        alert("Insufficient balance!");
+        return;
+    }
+    
+    if (amount < 10 || amount > 3000) {
+        alert("Bet amount must be between 10 and 3000 KES");
+        return;
+    }
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/place-bet`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                sessionId: playerSessionId,
+                amount: amount,
+                autoCashout: autoCashout
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            balance -= amount;
+            updateBalance();
+            
+            currentBet = {
+                amount: amount,
+                autoCashout: autoCashout,
+                cashedOut: false
+            };
+            
+            betActionButton.textContent = `CASHOUT ${amount.toFixed(2)} KES`;
+            betActionButton.classList.add('cashout');
+            document.getElementById('currentBetInfo').style.display = 'block';
+            updateCurrentBetInfo();
+            
+            addLiveBet("You", amount, "IN");
+            showNotification('Bet placed successfully!', 'success');
+        }
+    } catch (error) {
+        console.log('Backend offline, using fallback');
+        placeBetFallback(amount, autoCashout);
+    }
+}
+
+function placeBetFallback(amount, autoCashout) {
+    balance -= amount;
+    updateBalance();
+    
+    currentBet = {
+        amount: amount,
+        autoCashout: autoCashout,
+        cashedOut: false
+    };
+    
+    betActionButton.textContent = `CASHOUT ${amount.toFixed(2)} KES`;
+    betActionButton.classList.add('cashout');
+    document.getElementById('currentBetInfo').style.display = 'block';
+    updateCurrentBetInfo();
+    
+    addLiveBet("You", amount, "IN");
+    showNotification('Bet placed (demo mode)!', 'success');
+}
+
+// [KEEP ALL YOUR ORIGINAL HELPER FUNCTIONS]
+// showCountdown(), cashOut(), updateBetActionButton(), etc.
+// Copy all your original JavaScript functions here
+
+// Initialize when page loads
+window.onload = init;
+</script>
+</body>
+</html>
